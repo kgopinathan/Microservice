@@ -1,0 +1,53 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: API-GATEWAY
+
+  cloud:
+    gateway:
+
+      #  — auto-discovers ALL services registered in Eureka
+      # without this, only manually defined routes below will work
+      discovery:
+        locator:
+          enabled: true
+          lower-case-service-id: true   # lets you call /user-service/** in lowercase
+
+      routes:
+        - id: user-service
+          uri: lb://USER-SERVICE
+          predicates:
+            - Path=/users/**
+
+        - id: order-service
+          uri: lb://ORDER-SERVICE
+          predicates:
+            - Path=/orders/**
+
+        - id: PAYMENT-SERVICE
+          uri: lb://PAYMENT-SERVICE
+          predicates:
+            - Path=/payments/**
+
+# ADD trailing slash — without it some Spring versions fail to connect
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+    fetch-registry: true
+    register-with-eureka: true
+  instance:
+    prefer-ip-address: true     # uses IP instead of hostname — avoids DNS issues
+    #    on local machine hostname resolution often fails
+
+# ADD THIS — lets you check gateway health and see all routes
+management:
+  endpoints:
+    web:
+      exposure:
+        include: gateway, health, info
+  endpoint:
+    gateway:
+      enabled: true
